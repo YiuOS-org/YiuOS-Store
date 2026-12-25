@@ -1,0 +1,94 @@
+{
+  "address": "https://yiuos-org.github.io/YiuOS-Store/fdroid/repo",
+  "remote": "https://github.com/YiuOS-org/YiuOS-Store.git",
+  "apps": [
+    {
+      "id": "com.scansfer.app",
+      "name": "Scansfer",
+      "summary": "Send files between phones with QR codes",
+      "description": "Sends a photo, video or any other file to another Android phone with only a screen and a camera. One phone shows a stream of QR codes, and the other one films them. It needs no internet, Wi-Fi, Bluetooth, cable or account.\n\nA photo takes a few minutes, and a video takes much longer. The app shows an estimate before you start, and checks the finished file.",
+      "source": "https://github.com/Ellosan/scansfer",
+      "license": "MIT",
+      "categories": ["File Transfer"],
+      "signer": "1807c730fd1b0a84c26f73c8e2d26317c0b3bc87e78539a76dd518d1cb19d952",
+      "permissions": {
+        "android.permission.CAMERA": "Reads the codes on the other phone"
+      }
+    },
+    {
+      "id": "com.pylo.yoinker",
+      "name": "Yoinker",
+      "summary": "Save a link as MP3 or MP4",
+      "description": "Share a link and save it as music or video on your phone. You can choose the quality and queue several links.\n\nEverything runs on your phone. Yoinker contacts the site you shared, and updates its download engine from the internet once a day.",
+      "source": "https://github.com/Ellosan/yoinker-android",
+      "license": "MIT",
+      "categories": ["Multimedia"],
+      "signer": null,
+      "permissions": {
+        "android.permission.INTERNET": "Fetches your links and updates the download engine",
+        "android.permission.ACCESS_NETWORK_STATE": "Checks whether you are on Wi-Fi",
+        "android.permission.POST_NOTIFICATIONS": "Shows download progress",
+        "android.permission.FOREGROUND_SERVICE": "Keeps downloading when you leave the app",
+        "android.permission.FOREGROUND_SERVICE_DATA_SYNC": "Keeps downloading when you leave the app",
+        "android.permission.FOREGROUND_SERVICE_SPECIAL_USE": "Runs the routines you set up",
+        "android.permission.RECEIVE_BOOT_COMPLETED": "Starts your routines again after a restart",
+        "android.permission.WAKE_LOCK": "Finishes downloads while the screen is off",
+        "android.permission.WRITE_EXTERNAL_STORAGE": "Saves files on older Android versions"
+      }
+    },
+    {
+      "id": "com.premiumenglish.keyboard",
+      "name": "Premium English",
+      "summary": "A keyboard that upgrades your English",
+      "description": "Type as usual, then tap the star key to turn your sentence into more refined English. It works in any app, and you can undo it with one tap.\n\nThis is the free edition. It has no internet access, so what you type stays on your phone.",
+      "source": "https://github.com/Ellosan/premium-english-keyboard",
+      "license": "MIT",
+      "categories": ["Keyboard & IME"],
+      "signer": null,
+      "permissions": {}
+    },
+    {
+      "id": "com.whatabrowser.wat.webview",
+      "name": "What-A-Browser",
+      "summary": "Open-source browser with Tor",
+      "description": "A web browser for everyday use. It can also open pages through the Tor network.",
+      "source": "https://github.com/Ellosan/what-a-browser",
+      "license": "MIT",
+      "categories": ["Browser"],
+      "signer": null,
+      "permissions": {
+        "android.permission.INTERNET": "Opens web pages"
+      }
+    }
+  ],
+  "recommended": [
+    {
+      "id": "moe.shizuku.privileged.api",
+      "source": "izzy",
+      "name": "Shizuku",
+      "summary": "Gives apps you pick extra powers",
+      "warning": "An app you allow here can change system settings. Allow only apps you trust. On Android 10, Shizuku needs a computer to start it after each restart."
+    },
+    {
+      "id": "com.aurora.store",
+      "source": "fdroid",
+      "name": "Aurora Store",
+      "summary": "Google Play apps without an account",
+      "warning": "F-Droid warns that Aurora sends your app list and phone details to Google. This can be enough to recognise your phone."
+    },
+    {
+      "id": "com.termux",
+      "source": "fdroid",
+      "name": "Termux",
+      "summary": "A Linux terminal on your phone",
+      "warning": null
+    },
+    {
+      "id": "com.hazel.android",
+      "source": "fdroid",
+      "name": "Hazel",
+      "summary": "Save video, audio and images from links",
+      "warning": "It gets updates for its download engine from GitHub."
+    }
+  ]
+}

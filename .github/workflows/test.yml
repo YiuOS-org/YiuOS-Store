@@ -1,0 +1,29 @@
+name: Store list
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "claude/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test Store list
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apksigner
+          pip install -r requirements.txt
+      - name: Run tests
+        run: python3 -m unittest discover -s tests -t .
