@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+*.p12
+*.jks
+*.keystore
+password
+*.apk
