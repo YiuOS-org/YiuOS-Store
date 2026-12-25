@@ -4,9 +4,11 @@ import io
 import json
 import pathlib
 import shutil
+import subprocess
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 from tests.samples import sample
 from yiustore.apk import inspect
@@ -45,6 +47,27 @@ class KeyTest(unittest.TestCase):
         self.assertEqual(self.keys.stat().st_mode & 0o777, 0o700)
         for path in self.keys.iterdir():
             self.assertEqual(path.stat().st_mode & 0o777, 0o600, path.name)
+
+    def test_password_is_not_in_a_command_line(self):
+        commands = []
+
+        def run(command, **options):
+            commands.append(command)
+            return real(command, **options)
+        real = subprocess.run
+        with mock.patch("yiustore.build_list.subprocess.run", run):
+            create_key(self.keys)
+            build(CATALOG, [polite(6)], self.keys, self.keys.parent / "out")
+        password = (self.keys / "password").read_text()
+        self.assertGreater(len(commands), 4)
+        self.assertFalse([c for c in commands for part in c if password in part])
+
+    def test_stopped_while_making_the_key(self):
+        with mock.patch("yiustore.build_list._fingerprint", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                create_key(self.keys)
+        self.assertEqual(list(self.keys.parent.iterdir()), [])
+        create_key(self.keys)
 
     def test_never_replaces_a_key(self):
         create_key(self.keys)
@@ -153,6 +176,17 @@ class BuildTest(unittest.TestCase):
         path.write_text(json.dumps(old))
         with self.assertRaisesRegex(ListError, "clock"):
             build(CATALOG, [polite(6)], self.keys, self.base / "late", previous=previous)
+
+    def test_hidden_second_archive_in_a_signed_file(self):
+        out = self.copy()
+        jar = out / "repo/entry.jar"
+        evil = io.BytesIO()
+        with zipfile.ZipFile(evil, "w") as archive:
+            archive.writestr("entry.json", "{}")
+        data, hidden = jar.read_bytes(), evil.getvalue() + b"\n"
+        jar.write_bytes(data[:-2] + len(hidden).to_bytes(2, "little") + hidden)
+        with self.assertRaisesRegex(ListError, "entry.jar was changed"):
+            verify(out, [polite(5), polite(6)], (self.keys / "fingerprint").read_text())
 
 
 if __name__ == "__main__":

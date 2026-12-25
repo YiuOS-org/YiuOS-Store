@@ -1,12 +1,14 @@
 """Builds, signs and checks the app list."""
 
 import hashlib
+import io
 import json
 import os
 import pathlib
 import re
 import secrets
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -38,8 +40,18 @@ def create_key(folder):
     folder = pathlib.Path(folder)
     if folder.exists() and any(folder.iterdir()):
         raise ListError(f"{folder} already has files in it. Nothing was changed.")
-    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    folder.chmod(0o700)
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    # Made elsewhere first, so stopping halfway never leaves a key without its password.
+    unfinished = pathlib.Path(tempfile.mkdtemp(prefix=".yiuos-key-", dir=folder.parent))
+    try:
+        fingerprint = _make_key(unfinished)
+        unfinished.rename(folder)
+    finally:
+        shutil.rmtree(unfinished, ignore_errors=True)
+    return fingerprint
+
+
+def _make_key(folder):
     password = secrets.token_urlsafe(32)
     result = _run(["keytool", "-genkeypair", "-keystore", folder / "list.p12",
                    "-storetype", "PKCS12", "-alias", ALIAS, "-keyalg", "RSA",
@@ -164,7 +176,30 @@ def _sign_extra(repo, data, key_folder, password):
         raise ListError("The recommended apps could not be signed.")
 
 
+def _plain_zip(data):
+    """Whether every program reads the same content from this zip file.
+
+    A zip file can hide a second one, so that the signature check sees one content and
+    we read another. The files we make never have the parts that allow this."""
+    end = len(data) - 22
+    if end < 0 or data[end:end + 4] != b"PK\5\6" or data[-2:] != b"\0\0":
+        return False
+    size, start = struct.unpack_from("<II", data, end + 12)
+    if start + size != end or data[:4] != b"PK\3\4" or data.count(b"PK\5\6") != 1:
+        return False
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        names = archive.namelist()
+    return len(names) == len(set(names))
+
+
 def _signed_json(jar, name, fingerprint):
+    try:
+        data = jar.read_bytes()
+        plain = _plain_zip(data)
+    except (OSError, zipfile.BadZipFile) as error:
+        raise ListError(f"{jar.name} is missing or damaged.") from error
+    if not plain:
+        raise ListError(f"{jar.name} was changed or damaged.")
     result = _run(["apksigner", "verify", "--print-certs", "--min-sdk-version", JAR_ANDROID,
                    "--max-sdk-version", JAR_ANDROID, jar])
     keys = re.findall(r"certificate SHA-256 digest: (\w{64})", result.stdout)
@@ -173,7 +208,7 @@ def _signed_json(jar, name, fingerprint):
     if set(keys) != {fingerprint}:
         raise ListError(f"{jar.name} is not signed with your list key.")
     try:
-        with zipfile.ZipFile(jar) as archive:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
             return json.loads(archive.read(name))
     except (KeyError, ValueError, zipfile.BadZipFile) as error:
         raise ListError(f"{jar.name} was changed or damaged.") from error
@@ -217,7 +252,7 @@ def _listed(repo, entry):
 
 
 def published(out, fingerprint):
-    """The app files in a list that passes its checks."""
+    """The app files in a list that passes its checks, and when it was made."""
     repo = pathlib.Path(out) / "repo"
     entry = _signed_json(repo / "entry.jar", "entry.json", fingerprint)
-    return [repo / name for name, _ in _listed(repo, entry).values()]
+    return [repo / name for name, _ in _listed(repo, entry).values()], entry["timestamp"]

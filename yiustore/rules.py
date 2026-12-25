@@ -44,6 +44,10 @@ def check(facts, app, previous, project_files):
     elif facts.signer != app.signer:
         fault(f"{file} has a different key. Expected {app.signer}, found {facts.signer}. "
               "Phones would refuse this update.")
+    elif previous and facts.signer != previous.signer:
+        fault(f"{file} has a different key from the published version. "
+              f"Expected {previous.signer}, found {facts.signer}. "
+              "Phones would refuse this update.")
     if facts.debuggable:
         fault(f"{file} is a debug build. Make a release build.")
     if previous and facts.version_code <= previous.version_code:

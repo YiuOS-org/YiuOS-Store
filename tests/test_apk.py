@@ -64,6 +64,10 @@ class InspectTest(unittest.TestCase):
             find_trackers(["Lcom/google/zxing/A;", "Lcom/google/android/material/B;",
                            "Lcom/facebookish/C;"]), set())
 
+    def test_permissions_asked_for_only_on_newer_android(self):
+        f = inspect(sample("repo/duplicate.permisssions_9999999.apk"))
+        self.assertIn("android.permission.REQUEST_INSTALL_PACKAGES", f.permissions)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,7 +6,7 @@ import unittest
 import yaml
 
 from tests.test_rules import APP, KEY, apk
-from yiustore.catalog import CATALOG, load, write_metadata, yiu_json
+from yiustore.catalog import CATALOG, CatalogError, load, write_metadata, yiu_json
 
 
 class CatalogTest(unittest.TestCase):
@@ -64,6 +64,15 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(data["permissions"]["com.scansfer.app"],
                          {"android.permission.CAMERA": "Reads the codes on the other phone"})
         self.assertEqual(set(data), {"version", "timestamp", "recommended", "permissions"})
+
+    def test_mistake_in_the_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "catalog.json"
+            text = CATALOG.read_text("utf-8")
+            for broken in (text.replace('",\n', '"\n', 1), text.replace('"name"', '"nmae"', 1)):
+                path.write_text(broken)
+                with self.assertRaisesRegex(CatalogError, "catalog.json"):
+                    load(path)
 
 
 if __name__ == "__main__":

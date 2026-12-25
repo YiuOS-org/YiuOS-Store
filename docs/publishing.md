@@ -29,6 +29,8 @@ You need a PC with Linux, or Windows 11 with Ubuntu inside it (WSL).
 5. Sign in to GitHub on the PC. The easiest way is `sudo apt install gh`, then
    `gh auth login` and `gh auth setup-git`.
 
+From now on, start each time by opening Ubuntu and running `cd YiuOS-Store`.
+
 ## Prepare the app file
 
 Make a **release** build, signed with **your own** key. Always use the same key: phones
@@ -45,7 +47,11 @@ In Windows, your Downloads folder is `/mnt/c/Users/YOUR-NAME/Downloads` inside U
 
 It says `ready`, or lists what is wrong. The first time, an app may have **no confirmed
 key yet**. If the file is your real release, copy the key it shows into that app's
-`signer` in `catalog.json`.
+`signer` in `catalog.json`. Then save the change to GitHub:
+
+```bash
+git commit -am "Confirm an app key" && git push
+```
 
 Add `--projects FOLDER`, with the folder that holds your apps' source projects, to also
 check that no key file is in them.
@@ -59,7 +65,8 @@ check that no key file is in them.
 It shows what will change and asks before uploading. Several files can go in one command.
 Without any file, it publishes new texts and Recommended apps.
 
-If it fails, nothing changes on phones. Run it again.
+If it stops, it says why and whether anything was published. The key folder also remembers
+when you last published, so the command notices if someone puts an old list back.
 
 **The first time only:** on GitHub, open YiuOS-Store, **Settings → Pages**, choose
 **Deploy from a branch**, then `gh-pages` and `/ (root)`, and press **Save**.

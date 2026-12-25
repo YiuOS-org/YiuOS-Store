@@ -83,6 +83,10 @@ class RulesTest(unittest.TestCase):
         found = check(apk(debuggable=True, size=100_000_001), APP, None, [])
         self.assertEqual(len(found), 2)
 
+    def test_different_key_from_the_published_version(self):
+        self.one("published version", KEY, OTHER, facts=apk(signer=OTHER),
+                 app=dataclasses.replace(APP, signer=OTHER), previous=apk(version_code=4))
+
 
 if __name__ == "__main__":
     unittest.main()

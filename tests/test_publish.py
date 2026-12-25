@@ -34,7 +34,10 @@ class PublishTest(unittest.TestCase):
         self.tmp = pathlib.Path(folder.name)
         self.remote = self.tmp / "remote.git"
         git("init", "-q", "--bare", self.remote)
-        for patch in (mock.patch.dict(os.environ, {"YIU_STORE_KEYS": str(self.keys)}),
+        keys = self.tmp / "keys"
+        shutil.copytree(self.keys, keys)
+        self.keys = keys
+        for patch in (mock.patch.dict(os.environ, {"YIU_STORE_KEYS": str(keys)}),
                       mock.patch.object(publish, "load", lambda: CATALOG)):
             patch.start()
             self.addCleanup(patch.stop)
@@ -213,6 +216,99 @@ class PublishTest(unittest.TestCase):
         code, out = self.run_it("check", apk, "--projects", self.tmp)
         self.assertEqual(code, 0)
         self.assertIn("was not checked for key files", out)
+
+    def test_key_file_with_an_unusual_name(self):
+        project = self.tmp / "projects/polite"
+        (project / "clés").mkdir(parents=True)
+        (project / "clés/release.jks").write_text("key")
+        git("init", "-q", cwd=project)
+        git("add", "-A", cwd=project)
+        code, out = self.run_it("check", sample("repo/com.politedroid_6.apk"),
+                                "--projects", self.tmp / "projects")
+        self.assertEqual(code, 1)
+        self.assertIn("clés/release.jks", out)
+
+    def test_published_app_whose_key_is_not_confirmed(self):
+        self.publish(6)
+        before = self.head()
+        for signer in (None, "b" * 64):
+            app = dataclasses.replace(CATALOG.apps["com.politedroid"], signer=signer)
+            catalog = dataclasses.replace(CATALOG, apps={app.id: app})
+            with mock.patch.object(publish, "load", lambda c=catalog: c):
+                code, out = self.publish()
+            self.assertEqual((code, self.head()), (1, before))
+            self.assertIn("key", out)
+
+    def test_published_list_went_back_or_disappeared(self):
+        self.publish(5)
+        old = self.head()
+        self.publish(6)
+        git("--git-dir", self.remote, "update-ref", "refs/heads/gh-pages", old)
+        code, out = self.publish()
+        self.assertEqual((code, self.head()), (1, old))
+        self.assertIn("older than", out)
+        git("--git-dir", self.remote, "update-ref", "-d", "refs/heads/gh-pages")
+        code, out = self.publish(5)
+        self.assertEqual((code, self.head()), (1, ""))
+        self.assertIn("is gone", out)
+
+    def test_connection_lost_after_the_upload_arrived(self):
+        real = publish._git
+
+        def run(*args, **options):
+            result = real(*args, **options)
+            if args[0] == "push":
+                result.returncode = 1
+            return result
+        with mock.patch.object(publish, "_git", run):
+            code, out = self.publish(5)
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Nothing was published", out)
+        self.assertEqual(self.publish(6)[0], 0)
+
+    def test_stopped_after_the_upload_arrived(self):
+        real = publish._git
+
+        def run(*args, **options):
+            result = real(*args, **options)
+            if args[0] == "push":
+                raise KeyboardInterrupt
+            return result
+        with mock.patch.object(publish, "_git", run):
+            code, out = self.publish(5)
+        self.assertEqual(code, 0, out)
+        self.assertIn("Published", out)
+
+    def test_not_known_if_the_upload_arrived(self):
+        real = publish._git
+        pushed = []
+
+        def run(*args, **options):
+            if args[0] == "push":
+                pushed.append(True)
+            result = real(*args, **options)
+            if pushed:
+                result.returncode = 1
+            return result
+        with mock.patch.object(publish, "_git", run):
+            code, out = self.publish(5)
+        self.assertEqual(code, 1)
+        self.assertIn("may or may not", out)
+        self.assertNotIn("Nothing was published", out)
+
+    def test_ordinary_mistakes_have_a_message(self):
+        with mock.patch.dict(os.environ, {"PATH": ""}):
+            code, out = self.run_it("check", sample("repo/com.politedroid_6.apk"))
+        self.assertEqual(code, 1)
+        self.assertIn("apksigner is not installed", out)
+
+        def closed(_):
+            raise EOFError
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            code = publish.main(["publish", str(sample("repo/com.politedroid_6.apk")),
+                                 "--remote", str(self.remote)], ask=closed)
+        self.assertEqual((code, self.head()), (1, ""))
+        self.assertIn("Nothing was published", output.getvalue())
 
 
 if __name__ == "__main__":

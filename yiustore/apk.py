@@ -77,6 +77,14 @@ def defined_classes(dex):
         yield dex[start:dex.index(0, start)].decode("utf-8", "replace")
 
 
+def _newer_permissions(apk):
+    """Permissions asked for only on Android 6 and newer, which androguard leaves out."""
+    name = "{http://schemas.android.com/apk/res/android}name"
+    manifest = apk.get_android_manifest_xml()
+    return frozenset(item.get(name) for tag in ("uses-permission-sdk-23", "uses-permission-sdk-m")
+                     for item in manifest.iter(tag) if item.get(name))
+
+
 def _signer(path):
     """The certificate's SHA-256 and name, or None if the signature is not valid.
 
@@ -107,7 +115,7 @@ def inspect(path):
             app_id=apk.get_package(),
             version_code=int(apk.get_androidversion_code()),
             version_name=apk.get_androidversion_name() or "",
-            permissions=frozenset(apk.get_permissions()))
+            permissions=frozenset(apk.get_permissions()) | _newer_permissions(apk))
     except OSError as error:
         raise ApkError(f"{path.name} cannot be read: {error.strerror}") from error
     except Exception as error:  # androguard raises many kinds for a broken file

@@ -11,6 +11,10 @@ from yiustore.rules import App
 CATALOG = pathlib.Path(__file__).resolve().parent.parent / "catalog.json"
 
 
+class CatalogError(Exception):
+    """catalog.json has a mistake. The message is for the owner."""
+
+
 @dataclasses.dataclass(frozen=True)
 class Catalog:
     address: str
@@ -20,10 +24,16 @@ class Catalog:
 
 
 def load(path=CATALOG):
-    data = json.loads(pathlib.Path(path).read_text("utf-8"))
-    apps = [App(**app) for app in data["apps"]]
-    return Catalog(address=data["address"], remote=data["remote"],
-                   apps={app.id: app for app in apps}, recommended=data["recommended"])
+    try:
+        data = json.loads(pathlib.Path(path).read_text("utf-8"))
+        apps = [App(**app) for app in data["apps"]]
+        return Catalog(address=data["address"], remote=data["remote"],
+                       apps={app.id: app for app in apps}, recommended=data["recommended"])
+    except json.JSONDecodeError as error:
+        raise CatalogError(f"catalog.json has a mistake near line {error.lineno}. "
+                           "Look for a missing comma or quote there or just above.") from error
+    except (KeyError, TypeError) as error:
+        raise CatalogError(f"catalog.json has a missing or misspelled name: {error}") from error
 
 
 def write_metadata(app, versions, out):
